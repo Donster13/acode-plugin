@@ -1,29 +1,19 @@
 const path = require('path');
 const fs = require('fs');
 const jszip = require('jszip');
-
-const iconFile = path.join(__dirname, '../icon.png');
-const pluginJSON = path.join(__dirname, '../plugin.json');
-const distFolder = path.join(__dirname, '../dist');
-let readmeDotMd = path.join(__dirname, '../readme.md');
-
-if (!fs.existsSync(readmeDotMd)) {
-  readmeDotMd = path.join(__dirname, '../README.md');
-}
-
-// create zip file of dist folder
+const { ICON, PLUGIN_JSON, DIST, getReadmePath } = require('./utils/paths');
 
 const zip = new jszip();
 
-zip.file('icon.png', fs.readFileSync(iconFile));
-zip.file('plugin.json', fs.readFileSync(pluginJSON));
-zip.file('readme.md', fs.readFileSync(readmeDotMd));
+zip.file('icon.png', fs.readFileSync(ICON));
+zip.file('plugin.json', fs.readFileSync(PLUGIN_JSON));
+zip.file('readme.md', fs.readFileSync(getReadmePath()));
 
-loadFile('', distFolder);
+loadFile('', DIST);
 
 zip
   .generateNodeStream({ type: 'nodebuffer', streamFiles: true })
-  .pipe(fs.createWriteStream(path.join(__dirname, '../dist.zip')))
+  .pipe(fs.createWriteStream(path.join(DIST, '..', 'dist.zip')))
   .on('finish', () => {
     console.log('dist.zip written.');
   });
