@@ -7,7 +7,10 @@ const getNet = require('./getNet');
 const serverCrt = path.resolve(__dirname, 'server.crt');
 const serverKey = path.resolve(__dirname, 'server.key');
 
-main();
+main().catch((error) => {
+  console.error('Failed to start dev server:', error);
+  process.exit(1);
+});
 
 async function main() {
   const { ip: host, port } = await getNet('dev');
@@ -45,7 +48,9 @@ async function main() {
     }],
   });
 
-  process.send('OK');
+  if (process.connected) {
+    process.send('OK');
+  }
 }
 
 function sendFile(res, filePath) {
@@ -58,6 +63,13 @@ function sendFile(res, filePath) {
     });
 
     const readStream = fs.createReadStream(filePath);
+    readStream.on('error', (error) => {
+      console.error(`Failed to read ${filePath}:`, error);
+      if (!res.headersSent) {
+        res.writeHead(500, { 'Content-Type': 'text/plain' });
+      }
+      res.end(`ERROR cannot read ${filePath}`);
+    });
     readStream.pipe(res);
     return;
   }
