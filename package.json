@@ -15,6 +15,7 @@
     "@babel/plugin-transform-runtime": "^7.19.6",
     "@babel/preset-env": "^7.18.10",
     "babel-loader": "^9.1.0",
+    "jest": "^30.4.2",
     "jszip": "^3.10.1",
     "live-server": "^1.2.2",
     "webpack": "^5.76.0",
@@ -23,7 +24,9 @@
   "scripts": {
     "build": "webpack",
     "build-release": "webpack --mode production",
-    "start-dev": "node .vscode/start-dev"
+    "start-dev": "node .vscode/start-dev",
+    "test": "jest --coverage",
+    "test:watch": "jest --watch"
   },
   "browserslist": [
     "> 0.25%, not dead"
