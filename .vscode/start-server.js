@@ -1,6 +1,7 @@
 /* eslint-disable import/no-extraneous-dependencies */
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const liveServer = require('live-server');
 const getNet = require('./getNet');
 
@@ -10,6 +11,7 @@ const serverKey = path.resolve(__dirname, 'server.key');
 main();
 
 async function main() {
+  ensureDevCert();
   const { ip: host, port } = await getNet('dev');
   process.cwd = () => __dirname;
   liveServer.start({
@@ -23,7 +25,6 @@ async function main() {
     https: {
       cert: fs.readFileSync(serverCrt),
       key: fs.readFileSync(serverKey),
-      passphrase: '1234',
     },
     middleware: [(req, res, next) => {
       const url = req.originalUrl;
@@ -64,4 +65,29 @@ function sendFile(res, filePath) {
 
   res.writeHead(404, { 'Content-Type': 'text/plain' });
   res.end(`ERROR cannot get ${filePath}`);
+}
+
+// Generate a fresh, unencrypted self-signed certificate for the local HTTPS dev
+// server if one is not already present. The key/cert are git-ignored and stay on
+// the developer's machine, so no private key or passphrase is committed to the repo.
+function ensureDevCert() {
+  if (fs.existsSync(serverCrt) && fs.existsSync(serverKey)) {
+    return;
+  }
+
+  try {
+    execFileSync('openssl', [
+      'req', '-x509', '-newkey', 'rsa:2048', '-nodes',
+      '-keyout', serverKey,
+      '-out', serverCrt,
+      '-days', '365',
+      '-subj', '/CN=localhost',
+    ], { stdio: 'ignore' });
+    console.log('Generated self-signed dev certificate in .vscode/');
+  } catch (err) {
+    console.error(
+      'Could not generate a dev certificate. Ensure OpenSSL is installed and on PATH.',
+    );
+    throw err;
+  }
 }
