@@ -2,3 +2,7 @@ node_modules
 yarn.lock
 dist.zip
 dist
+
+# Local dev TLS material (auto-generated, never commit)
+.vscode/server.key
+.vscode/server.crt
