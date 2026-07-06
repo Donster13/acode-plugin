@@ -3,15 +3,16 @@ const fs = require('fs');
 const path = require('path');
 const liveServer = require('live-server');
 const getNet = require('./getNet');
+const { SERVER_CRT, SERVER_KEY, VSCODE_DIR } = require('./utils/paths');
 
-const serverCrt = path.resolve(__dirname, 'server.crt');
-const serverKey = path.resolve(__dirname, 'server.key');
+const CORDOVA_FILES = ['cordova.js', 'cordova_plugins.js'];
+const CORDOVA_WWW = '../platforms/android/app/src/main/assets/www/';
 
 main();
 
 async function main() {
   const { ip: host, port } = await getNet('dev');
-  process.cwd = () => __dirname;
+  process.cwd = () => VSCODE_DIR;
   liveServer.start({
     open: false,
     port,
@@ -21,26 +22,16 @@ async function main() {
     ignore: 'node_modules,platforms,plugins',
     file: 'index.html',
     https: {
-      cert: fs.readFileSync(serverCrt),
-      key: fs.readFileSync(serverKey),
+      cert: fs.readFileSync(SERVER_CRT),
+      key: fs.readFileSync(SERVER_KEY),
       passphrase: '1234',
     },
     middleware: [(req, res, next) => {
-      const url = req.originalUrl;
-      const www = '../platforms/android/app/src/main/assets/www/';
-
-      if (url === '/cordova.js') {
-        const file = path.resolve(__dirname, www, 'cordova.js');
-        sendFile(res, file);
+      const match = CORDOVA_FILES.find((f) => req.originalUrl === `/${f}`);
+      if (match) {
+        sendFile(res, path.resolve(VSCODE_DIR, CORDOVA_WWW, match));
         return;
       }
-
-      if (url === '/cordova_plugins.js') {
-        const file = path.resolve(__dirname, www, 'cordova_plugins.js');
-        sendFile(res, file);
-        return;
-      }
-
       next();
     }],
   });

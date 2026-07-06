@@ -1,8 +1,9 @@
 /* eslint-disable no-console */
 const { spawn } = require('child_process');
-const path = require('path');
+const { PROJECT_ROOT } = require('./utils/paths');
+const { pipeOutput } = require('./utils/process-helpers');
 
-const webpack = spawn('npx.cmd', ['webpack', '--mode=development', '--watch'], { cwd: path.resolve(__dirname, '../') });
+const webpack = spawn('npx.cmd', ['webpack', '--mode=development', '--watch'], { cwd: PROJECT_ROOT });
 
 webpack.on('error', (webpackError) => {
   if (webpackError) {
@@ -11,17 +12,4 @@ webpack.on('error', (webpackError) => {
   }
 });
 
-webpack.stdout.on('data', (chunk) => {
-  const stdout = chunk.toString();
-  console.log(stdout);
-  process.send(stdout);
-});
-
-webpack.stdout.on('error', (error) => {
-  console.log(error);
-});
-
-webpack.stderr.on('data', (chunk) => {
-  const stderr = chunk.toString();
-  console.log(stderr);
-});
+pipeOutput(webpack, { forward: true });
