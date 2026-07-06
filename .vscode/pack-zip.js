@@ -13,6 +13,11 @@ if (!fs.existsSync(readmeDotMd)) {
 
 // create zip file of dist folder
 
+if (!fs.existsSync(distFolder)) {
+  console.error(`Cannot create dist.zip: dist folder not found at ${distFolder}. Run the build first.`);
+  process.exit(1);
+}
+
 const zip = new jszip();
 
 zip.file('icon.png', fs.readFileSync(iconFile));
@@ -21,12 +26,24 @@ zip.file('readme.md', fs.readFileSync(readmeDotMd));
 
 loadFile('', distFolder);
 
+const output = fs.createWriteStream(path.join(__dirname, '../dist.zip'));
+
+output.on('error', (error) => {
+  console.error('Failed to write dist.zip:', error);
+  process.exit(1);
+});
+
+output.on('finish', () => {
+  console.log('dist.zip written.');
+});
+
 zip
   .generateNodeStream({ type: 'nodebuffer', streamFiles: true })
-  .pipe(fs.createWriteStream(path.join(__dirname, '../dist.zip')))
-  .on('finish', () => {
-    console.log('dist.zip written.');
-  });
+  .on('error', (error) => {
+    console.error('Failed to generate zip archive:', error);
+    process.exit(1);
+  })
+  .pipe(output);
 
 function loadFile(root, folder) {
   const distFiles = fs.readdirSync(folder);
